@@ -21,7 +21,7 @@ public class AoTDSystemStructureCapacityManager {
 
         LinkedHashMap<String, Integer> bonuses = new LinkedHashMap<>();
         for (SectorEntityToken token : system.getAllEntities()) {
-            if (token.isExpired() || token.getCustomEntitySpec() == null) continue;
+            if (token.isExpired() || token.hasTag(AoTDLinkedStructureImpl.LINKED_ENTITY) || token.getCustomEntitySpec() == null) continue;
             AoTDStableStructureSpec spec = AoTDStableStructureSpecManager.getSpec(token.getCustomEntityType());
             if (spec == null) continue;
 

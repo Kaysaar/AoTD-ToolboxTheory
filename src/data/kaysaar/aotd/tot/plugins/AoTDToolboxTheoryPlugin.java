@@ -75,6 +75,8 @@ import data.kaysaar.aotd.tot.scripts.trade.contracts.rewards.creators.impl.rewar
 import data.kaysaar.aotd.tot.scripts.trade.contracts.rewards.creators.impl.rewards.GenericSpecialItemCreator;
 import data.kaysaar.aotd.tot.scripts.trade.route.AoTDEconomyRouteManager;
 import data.kaysaar.aotd.tot.stablestructures.AoTDStableStructureAdvanceScript;
+import data.kaysaar.aotd.tot.stablestructures.AoTDLinkedStructureImpl;
+import data.kaysaar.aotd.tot.stablestructures.impl.AoTDPlanetarySolarArrayImpl;
 import data.kaysaar.aotd.tot.stablestructures.AoTDStableStructureImpl;
 import data.kaysaar.aotd.tot.stablestructures.AoTDStableStructureSpec;
 import data.kaysaar.aotd.tot.stablestructures.AoTDStableStructureSpecManager;
@@ -406,9 +408,14 @@ public class AoTDToolboxTheoryPlugin extends BaseModPlugin implements MarketCont
                 setIndustryOnPlanet("Thule", "Kazeron", "aotd_spaceframe_foundry", null, null, false, null, null);
             }
             Set<String> missingStructureSpecs = new LinkedHashSet<>();
+            for (StarSystemAPI system : Global.getSector().getStarSystems()) {
+                AoTDPlanetarySolarArrayImpl.assignExistingArrays(system, Entities.STELLAR_SHADE);
+                AoTDPlanetarySolarArrayImpl.assignExistingArrays(system, Entities.STELLAR_MIRROR);
+            }
             for (StarSystemAPI systemsWithPlayerColony : getSystemsWithColonies()) {
                 for (CustomCampaignEntityAPI customCampaignEntityAPI : systemsWithPlayerColony.getCustomEntitiesWithTag(AoTDTags.AOTD_OBJECTIVE)) {
-                    if (customCampaignEntityAPI.isExpired() || customCampaignEntityAPI.getMemoryWithoutUpdate().contains(AoTDStableStructureSpecManager.memKeyInEntities)) continue;
+                    if (customCampaignEntityAPI.isExpired() || customCampaignEntityAPI.hasTag(AoTDLinkedStructureImpl.LINKED_ENTITY)
+                            || customCampaignEntityAPI.getMemoryWithoutUpdate().contains(AoTDStableStructureSpecManager.memKeyInEntities)) continue;
 
                     String entityId = customCampaignEntityAPI.getCustomEntityType();
                     AoTDStableStructureSpec spec = AoTDStableStructureSpecManager.getSpec(entityId);

@@ -9,12 +9,19 @@ import com.fs.starfarer.api.impl.campaign.ids.Conditions;
 import com.fs.starfarer.api.impl.campaign.ids.Entities;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.util.Misc;
+import data.kaysaar.aotd.tot.ids.AoTDTags;
+import data.kaysaar.aotd.tot.misc.AoTDToolboxMisc;
 import data.kaysaar.aotd.tot.stablestructures.AoTDLinkedStructureImpl;
+import data.kaysaar.aotd.tot.stablestructures.AoTDStableStructureConstruction;
+import data.kaysaar.aotd.tot.stablestructures.AoTDStableStructureSpec;
+import data.kaysaar.aotd.tot.stablestructures.AoTDStableStructureSpecManager;
 import data.kaysaar.aotd.tot.ui.starsystems.stuctures.map.ChoosePlanetForBuildingMap;
 import data.kaysaar.aotd.tot.ui.starsystems.stuctures.map.StructureLocationPicker;
 import org.lwjgl.util.vector.Vector2f;
 
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 
 public abstract class AoTDPlanetarySolarArrayImpl extends AoTDLinkedStructureImpl {
     public static final String PLANET_ARRAY = "$aotd_planetary_solar_array";
@@ -25,6 +32,35 @@ public abstract class AoTDPlanetarySolarArrayImpl extends AoTDLinkedStructureImp
     protected boolean appliedSolarArray;
 
     public abstract boolean isShade();
+
+    public static void assignExistingArrays(StarSystemAPI system, String entityId) {
+        AoTDStableStructureSpec spec = AoTDStableStructureSpecManager.getSpec(entityId);
+        if (spec == null) return;
+        LinkedHashMap<PlanetAPI, ArrayList<SectorEntityToken>> arrays = new LinkedHashMap<>();
+        for (SectorEntityToken token : system.getCustomEntities()) {
+            if (!entityId.equals(token.getCustomEntityType()) || token.isExpired() || token.hasTag(LINKED_ENTITY)
+                    || AoTDToolboxMisc.hasIgnoreSystemStructuresTag(token)
+                    || token.getMemoryWithoutUpdate().contains(AoTDStableStructureSpecManager.memKeyInEntities)) continue;
+            if (token.getOrbitFocus() instanceof PlanetAPI planet && !planet.isStar()) {
+                arrays.computeIfAbsent(planet, key -> new ArrayList<>()).add(token);
+            }
+        }
+        arrays.forEach((planet, members) -> {
+            if (!(spec.getImplClassInstance() instanceof AoTDPlanetarySolarArrayImpl array)) return;
+            float angle = array.getArrayAngle(planet);
+            SectorEntityToken primary = members.stream().min(Comparator.comparingDouble(
+                    token -> Misc.getAngleDiff(token.getCircularOrbitAngle(), angle))).get();
+            array.setConstructionFocus(planet);
+            array.setCurrentlyAssignedToken(primary);
+            primary.getMemoryWithoutUpdate().set(AoTDStableStructureConstruction.USES_STABLE_LOCATION, false);
+            array.reserveMarket();
+            for (SectorEntityToken token : members) {
+                if (token == primary) continue;
+                array.linkEntity(token);
+                if (AoTDToolboxMisc.isStoryCriticalStructure(token)) primary.addTag(AoTDTags.STORY_CRITICAL);
+            }
+        });
+    }
 
     public String getArrayName() {
         return isShade() ? "Stellar Shade Array" : "Stellar Mirror Array";
@@ -174,6 +210,7 @@ public abstract class AoTDPlanetarySolarArrayImpl extends AoTDLinkedStructureImp
 
     public float getArrayRadius(PlanetAPI planet) {
         float radius = planet.getRadius() + 320f;
+        if (planet.getStarSystem() == null) return radius;
         for (PlanetAPI other : planet.getStarSystem().getPlanets()) {
             if (other.getOrbitFocus() == planet) {
                 radius = Math.max(radius, other.getCircularOrbitRadius() + other.getRadius() + 100f);

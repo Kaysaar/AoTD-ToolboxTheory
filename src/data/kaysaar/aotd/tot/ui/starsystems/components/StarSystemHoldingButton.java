@@ -16,6 +16,7 @@ import com.fs.starfarer.api.input.InputEventAPI;
 import com.fs.starfarer.api.ui.*;
 import com.fs.starfarer.api.util.Misc;
 import data.kaysaar.aotd.tot.ids.AoTDTags;
+import data.kaysaar.aotd.tot.misc.AoTDToolboxMisc;
 
 import java.awt.*;
 import java.util.ArrayList;
@@ -78,6 +79,7 @@ public class StarSystemHoldingButton extends CustomButton {
             float startingX = StarSystemHoldingTable.getStartingX("data");
             float iconsize = 25;
             for (SectorEntityToken token : system.getEntitiesWithTag(AoTDTags.AOTD_OBJECTIVE)) {
+                if (!AoTDToolboxMisc.isSystemStructureVisible(token)) continue;
                 ImageViewer viewer = new ImageViewer(iconsize, iconsize, token.getCustomEntitySpec().getIconName());
                 if (token.getFaction() != null && !token.getFaction().getId().equals(Factions.NEUTRAL)) {
                     viewer.setColorOverlay(token.getFaction().getBaseUIColor());
@@ -87,6 +89,7 @@ public class StarSystemHoldingButton extends CustomButton {
             }
 
             for (SectorEntityToken token : system.getEntitiesWithTag(AoTDTags.AOTD_STABLE_LOCATION)) {
+                if (!AoTDToolboxMisc.isSystemStructureVisible(token)) continue;
                 ImageViewer viewer = new ImageViewer(iconsize, iconsize, token.getCustomEntitySpec().getIconName());
                 if (token.getFaction() != null && !token.getFaction().getId().equals(Factions.NEUTRAL)) {
                     viewer.setColorOverlay(token.getFaction().getBaseUIColor());

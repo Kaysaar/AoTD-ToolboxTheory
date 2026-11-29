@@ -43,8 +43,8 @@ public class LocationPointerComponent implements ExtendedUIPanelPlugin {
     }
     public LocationPointerComponent(MarketAPI market, float width, float height, Color pointerColor) {
         this(
-                market.getStarSystem().getStar(),
-                getLocationBetweenPlayerAndMarket(market),
+                market.getStarSystem() == null ? market.getPrimaryEntity() : market.getStarSystem().getStar(),
+                market.getLocationInHyperspace(),
                 width,
                 height,
                 pointerColor,

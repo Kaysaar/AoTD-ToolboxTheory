@@ -60,7 +60,7 @@ public class WarehouseCustomButton extends CustomButton {
 
         float startingX = WarehouseHoldingTable.getStartingX("location")  - indent;
         Color c = Misc.getGrayColor();
-        if(market.getStarSystem().getStar()!=null){
+        if (market.getStarSystem() != null && market.getStarSystem().getStar() != null) {
             c= market.getStarSystem().getStar().getSpec().getIconColor();
         }
         LocationPointerComponent component1 = new LocationPointerComponent(market,WarehouseHoldingTable.widthMap.get("location"),height,c);

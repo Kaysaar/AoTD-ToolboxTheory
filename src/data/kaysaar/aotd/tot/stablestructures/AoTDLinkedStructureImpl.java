@@ -37,6 +37,19 @@ public abstract class AoTDLinkedStructureImpl extends AoTDStableStructureImpl {
 
     public abstract void placeLinkedEntity(SectorEntityToken token, LinkedEntityData data);
 
+    protected void linkEntity(SectorEntityToken token) {
+        token.addTag(LINKED_ENTITY);
+        linkedEntities.add(token);
+    }
+
+    public boolean hasUndiscoveredLinkedEntities() {
+        if (linkedEntities == null) return false;
+        for (SectorEntityToken token : linkedEntities) {
+            if (token != null && !token.isExpired() && token.isDiscoverable()) return true;
+        }
+        return false;
+    }
+
     public void onConstructionStarted() {
         createLinkedEntities(true);
     }
@@ -55,11 +68,11 @@ public abstract class AoTDLinkedStructureImpl extends AoTDStableStructureImpl {
                 CustomEntitySpecAPI spec = Global.getSettings().getCustomEntitySpec(data.entityId);
                 entity.setRadius(Math.max(spec.getDefaultRadius(),
                         (float) Math.hypot(spec.getSpriteWidth(), spec.getSpriteHeight()) * 0.6f));
+                linkedEntities.add(entity);
             } else {
-                entity.addTag(LINKED_ENTITY);
+                linkEntity(entity);
             }
             placeLinkedEntity(entity, data);
-            linkedEntities.add(entity);
         }
     }
 

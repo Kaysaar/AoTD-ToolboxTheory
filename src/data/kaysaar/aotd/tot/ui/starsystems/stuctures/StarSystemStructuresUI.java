@@ -12,6 +12,7 @@ import com.fs.starfarer.api.util.Misc;
 import data.kaysaar.aotd.tot.listeners.AoTDSystemStructureColonizationListener;
 import data.kaysaar.aotd.tot.misc.AoTDToolboxMisc;
 import data.kaysaar.aotd.tot.stablestructures.AoTDStableStructureConstruction;
+import data.kaysaar.aotd.tot.stablestructures.AoTDLinkedStructureImpl;
 import data.kaysaar.aotd.tot.stablestructures.AoTDStableStructureImpl;
 import data.kaysaar.aotd.tot.stablestructures.AoTDStableStructureSpec;
 import data.kaysaar.aotd.tot.stablestructures.AoTDStableStructureSpecManager;
@@ -44,11 +45,12 @@ public class StarSystemStructuresUI implements ExtendedUIPanelPlugin {
         for (SectorEntityToken token : system.getAllEntities()) {
             // Keep registered story-critical entities visible as read-only widgets.
             // The explicit aotd_ignore_system_structures tag still hides its target.
-            if (token.isExpired() || AoTDToolboxMisc.hasIgnoreSystemStructuresTag(token)
+            if (token.isExpired() || token.hasTag(AoTDLinkedStructureImpl.LINKED_ENTITY) || AoTDToolboxMisc.hasIgnoreSystemStructuresTag(token)
                     || token.getCustomEntitySpec() == null) continue;
             if (AoTDStableStructureSpecManager.getSpec(token.getCustomEntitySpec().getId()) == null) continue;
             if (!entities.contains(token)) entities.add(token);
         }
+        entities.removeIf(token -> !AoTDToolboxMisc.isSystemStructureVisible(token));
 
         int nextOrder = 0;
         for (SectorEntityToken token : entities) {

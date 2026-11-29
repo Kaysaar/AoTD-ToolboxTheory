@@ -6,6 +6,7 @@ import com.fs.starfarer.api.impl.campaign.ids.Tags;
 import data.kaysaar.aotd.tot.scripts.trade.AoTDIsolationUtils;
 import data.kaysaar.aotd.tot.ids.AoTDTags;
 import data.kaysaar.aotd.tot.stablestructures.AoTDStableStructureConstruction;
+import data.kaysaar.aotd.tot.stablestructures.AoTDLinkedStructureImpl;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.FactionAPI;
 import com.fs.starfarer.api.campaign.PlanetAPI;
@@ -173,7 +174,7 @@ public class AoTDToolboxMisc {
     }
 
     public static boolean isSystemStructure(SectorEntityToken token) {
-        if (token == null || token.isExpired() || shouldIgnoreSystemStructure(token)
+        if (token == null || token.isExpired() || token.hasTag(AoTDLinkedStructureImpl.LINKED_ENTITY) || shouldIgnoreSystemStructure(token)
                 || isSystemStableLocation(token)
                 || AoTDStableStructureConstruction.OVERLAY.equals(token.getCustomEntityType())) return false;
         return token.hasTag(AoTDTags.AOTD_OBJECTIVE) || token.hasTag(Tags.OBJECTIVE)
@@ -212,6 +213,12 @@ public class AoTDToolboxMisc {
 
         return ordered;
     }
+    public static boolean isSystemStructureVisible(SectorEntityToken token) {
+        if (token.isExpired() || token.isDiscoverable() || token.hasTag(AoTDLinkedStructureImpl.LINKED_ENTITY)) return false;
+        Object impl = token.getMemoryWithoutUpdate().get(AoTDStableStructureSpecManager.memKeyInEntities);
+        return !(impl instanceof AoTDLinkedStructureImpl linked) || !linked.hasUndiscoveredLinkedEntities();
+    }
+
     public static List<SectorEntityToken> getSystemStructureEntities(StarSystemAPI system) {
         List<SectorEntityToken> result = new ArrayList<>();
         for (SectorEntityToken token : system.getAllEntities()) {
