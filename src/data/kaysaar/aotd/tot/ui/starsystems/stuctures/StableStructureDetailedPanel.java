@@ -64,7 +64,7 @@ public class StableStructureDetailedPanel implements ExtendedUIPanelPlugin {
         if (spec != null) {
             if (currentImpl == null || !spec.getId().equals(currentImpl.id)) {
                 currentImpl = spec.getImplClassInstance();
-                initialStageCost = AoTDStableStructureConstruction.getBaseStructure(currentImpl).getBuildCostCredits();
+                if (systemAPI != null) initialStageCost = AoTDStableStructureConstruction.getBaseStructure(currentImpl).getBuildCostCredits();
             }
             AoTDStableStructureImpl impl = currentImpl;
             float width = mainPanel.getPosition().getWidth();
@@ -93,7 +93,7 @@ public class StableStructureDetailedPanel implements ExtendedUIPanelPlugin {
             boolean hasPath = AoTDStableStructureSpecManager.hasUpgrades(spec.getId())
                     || spec.getDowngrade() != null;
 
-            if (hasPath) {
+            if (systemAPI != null && hasPath) {
                 FactionAPI faction = AshMisc.getClaimingFaction(systemAPI.getCenter());
                 if (faction == null) faction = Global.getSector().getPlayerFaction();
                 mainContentHeight -= potentialUpgradeButtonHeight + 10f;
@@ -124,8 +124,13 @@ public class StableStructureDetailedPanel implements ExtendedUIPanelPlugin {
                     true
             );
 
-            impl.createTooltip(mainTooltip, AoTDStableStructureImpl.AoTDStableStructureTooltipMode.BUILDING_MENU,
-                    systemAPI, Global.getSector().getPlayerFaction());
+            if (systemAPI == null) {
+                impl.addDescription(mainTooltip);
+                impl.createTooltipForEffectSection(mainTooltip, AoTDStableStructureImpl.AoTDStableStructureTooltipMode.BUILDING_MENU);
+            } else {
+                impl.createTooltip(mainTooltip, AoTDStableStructureImpl.AoTDStableStructureTooltipMode.BUILDING_MENU,
+                        systemAPI, Global.getSector().getPlayerFaction());
+            }
             contentPanel.addUIElement(mainTooltip).inTL(0f, imageAndTitleSection + 5f);
         }
 

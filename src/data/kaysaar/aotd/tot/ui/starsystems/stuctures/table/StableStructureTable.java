@@ -15,6 +15,7 @@ import java.awt.Color;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.List;
 
 public class StableStructureTable extends UITableImpl {
 
@@ -64,17 +65,20 @@ public class StableStructureTable extends UITableImpl {
     }
 
     public StableStructureTable(float width, float height, boolean doesHaveScroller, float xCord, float yCord, StarSystemAPI systemAPI) {
+        this(width, height, doesHaveScroller, xCord, yCord, systemAPI, null);
+    }
+
+    public StableStructureTable(float width, float height, boolean doesHaveScroller, float xCord, float yCord, StarSystemAPI systemAPI, List<AoTDStableStructureSpec> choices) {
         super(width, height, doesHaveScroller, xCord, yCord);
         this.starSystemAPI = systemAPI;
-        if (dropDownButtons.isEmpty()) {
-            for (AoTDStableStructureSpec spec : AoTDStableStructureSpecManager.getAllBaseStructures()) {
+        for (AoTDStableStructureSpec spec : choices == null ? AoTDStableStructureSpecManager.getAllBaseStructures() : choices) {
+            if (choices == null) {
                 AoTDStableStructureImpl impl = spec.getImplClassInstance();
                 if (!impl.isAvailableToBuild(systemAPI, Global.getSector().getPlayerFaction())
                         && !impl.showWhenUnavailable(systemAPI, Global.getSector().getPlayerFaction())) continue;
-
-                StableStructureDropDownButton button = new StableStructureDropDownButton(this, width - 16, 63, 0, 0, spec, starSystemAPI);
-                dropDownButtons.add(button);
             }
+            StableStructureDropDownButton button = new StableStructureDropDownButton(this, width - 16, 63, 0, 0, spec, starSystemAPI);
+            dropDownButtons.add(button);
         }
     }
 
@@ -121,7 +125,7 @@ public class StableStructureTable extends UITableImpl {
 
         buttonBuildCost = tooltipOfButtons.addAreaCheckbox(
                 "Build Cost", SortingState.NON_INITIALIZED, base, bg, bright,
-                widthMap.get("buildCost"), 20, 0f
+                width - 16f - getStartingX("buildCost"), 20, 0f
         );
 
         buttonName.getPosition().inTL(10, 0);

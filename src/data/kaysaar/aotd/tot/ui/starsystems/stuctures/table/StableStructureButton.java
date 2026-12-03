@@ -44,7 +44,7 @@ public class StableStructureButton extends CustomButton {
         AoTDStableStructureImpl impl = spec.getImplClassInstance();
 
         float startingXName = 110f;
-        float costWidth = StableStructureTable.widthMap.get("buildCost");
+        float costWidth = width - StableStructureTable.getStartingX("buildCost");
 
         TooltipMakerAPI image = panelMain.createUIElement(100, height, false);
         TooltipMakerAPI name = panelMain.createUIElement(StableStructureTable.widthMap.get("name") - startingXName, height, false);
@@ -54,7 +54,7 @@ public class StableStructureButton extends CustomButton {
         image.getPrev().getPosition().inTL(7, 1);
 
         LabelAPI nameLabel;
-        if (impl.isAvailableToBuild(systemAPI, AshMisc.getClaimingFaction(systemAPI.getCenter()))) {
+        if (systemAPI == null || impl.isAvailableToBuild(systemAPI, AshMisc.getClaimingFaction(systemAPI.getCenter()))) {
             nameLabel = name.addPara(impl.getName(), Misc.getTooltipTitleAndLightHighlightColor(), 0f);
         } else {
             nameLabel = name.addPara(impl.getName(), Misc.getNegativeHighlightColor(), 0f);
@@ -72,13 +72,7 @@ public class StableStructureButton extends CustomButton {
                 costWidth,
                 height,
                 impl.getUpfrontBuildCostResources(),
-                impl.getUpfrontBuildCostCredits(),
-                22f,
-                6f,
-                3f,
-                8f,
-                true,
-                true
+                impl.getUpfrontBuildCostCredits()
         );
 
         panelMain.addUIElement(image).inTL(0, 0);

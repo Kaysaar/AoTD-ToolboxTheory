@@ -16,13 +16,32 @@ import data.kaysaar.aotd.tot.stablestructures.AoTDStableStructureSpecManager;
 import data.kaysaar.aotd.tot.ui.starsystems.stuctures.table.StableStructureTable;
 import org.lwjgl.input.Keyboard;
 
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.function.Consumer;
 
 public class StableStructureConstructionDialog extends BasePopUpDialog {
     StarSystemAPI currentStarSystem;
     StableStructureTable table;
     StableStructureDetailedPanel detailedPanel;
     StableStructureInfoBottom bottom;
+    private List<AoTDStableStructureSpec> choices;
+    private AoTDStableStructureSpec initialChoice;
+    private Consumer<String> onSelect;
+
+    public static BasePopUpDialog forSelection(List<String> entityIds, String current, Consumer<String> onSelect) {
+        StableStructureConstructionDialog dialog = new StableStructureConstructionDialog(null);
+        dialog.onSelect = onSelect;
+        dialog.choices = new ArrayList<>();
+        for (String id : entityIds) {
+            AoTDStableStructureSpec spec = AoTDStableStructureSpecManager.getSpec(id);
+            if (spec == null) continue;
+            dialog.choices.add(spec);
+            if (id.equals(current)) dialog.initialChoice = spec;
+        }
+        return dialog;
+    }
 
     public StableStructureConstructionDialog(StarSystemAPI currentStarSystem) {
         super(null);
@@ -47,7 +66,7 @@ public class StableStructureConstructionDialog extends BasePopUpDialog {
 
     @Override
     public ButtonAPI generateConfirmButton(TooltipMakerAPI tooltip) {
-        ButtonAPI button = tooltip.addButton("Build", "confirm", Misc.getBasePlayerColor(), Misc.getDarkPlayerColor(), Alignment.MID, CutStyle.TL_BR, 160, 25, 0f);
+        ButtonAPI button = tooltip.addButton(onSelect == null ? "Build" : "Select", "confirm", Misc.getBasePlayerColor(), Misc.getDarkPlayerColor(), Alignment.MID, CutStyle.TL_BR, 160, 25, 0f);
         button.setShortcut(Keyboard.KEY_G, true);
         confirmButton = button;
         button.setEnabled(false);
@@ -64,10 +83,11 @@ public class StableStructureConstructionDialog extends BasePopUpDialog {
 
     public void createContentForDialog(TooltipMakerAPI tooltip, float width, float height) {
         if (table == null) {
-            table = new StableStructureTable(StableStructureTable.getWidth() + 16, height - 30, true, 0, 0, currentStarSystem);
+            float tableWidth = Math.min(StableStructureTable.getWidth() + 16, width - 255f);
+            table = new StableStructureTable(tableWidth, height - 30, true, 0, 0, currentStarSystem, choices);
             table.createSections();
             table.createTable();
-            detailedPanel = new StableStructureDetailedPanel(null, currentStarSystem, 450, height);
+            detailedPanel = new StableStructureDetailedPanel(initialChoice, currentStarSystem, Math.min(450f, width - tableWidth - 10f), height);
             detailedPanel.setQueueHandler(spec -> {
                 if (spec == null || !canShowStructure(spec.getImplClassInstance())) return;
                 table.currentlyChosen = null;
@@ -77,17 +97,16 @@ public class StableStructureConstructionDialog extends BasePopUpDialog {
             table.recreateTable();
         }
 
-        float bottomWidth = Math.max(100, width - buttonConfirmWidth * 2 - 45);
-
-        if (bottom == null) {
-            bottom = new StableStructureInfoBottom(currentStarSystem, bottomWidth, 30);
-        } else {
-            bottom.createUI();
-        }
-
         tooltip.addCustom(table.mainPanel, 5f).getPosition().inTL(0, 30);
         tooltip.addCustom(detailedPanel.getMainPanel(), 5f).getPosition().inTL(width - detailedPanel.getMainPanel().getPosition().getWidth() - 5, 0);
-        tooltip.addCustom(bottom.getMainPanel(), 5f).getPosition().inTL(5, height + 33);
+        if (onSelect == null) {
+            float bottomWidth = Math.max(100, width - buttonConfirmWidth * 2 - 45);
+            if (bottom == null) bottom = new StableStructureInfoBottom(currentStarSystem, bottomWidth, 30);
+            else bottom.createUI();
+            tooltip.addCustom(bottom.getMainPanel(), 5f).getPosition().inTL(5, height + 33);
+        } else if (choices.isEmpty()) {
+            tooltip.addPara("No eligible system structures.", 0f).getPosition().inTL(10f, 60f);
+        }
     }
 
     public AoTDStableStructureSpec getFirstStageSpec(AoTDStableStructureSpec spec) {
@@ -110,6 +129,7 @@ public class StableStructureConstructionDialog extends BasePopUpDialog {
     public boolean canStartConstruction() {
         if (detailedPanel == null || detailedPanel.spec == null) return false;
 
+        if (onSelect != null) return true;
         AoTDStableStructureImpl impl = detailedPanel.getCurrentImpl();
         if (impl == null || !AoTDToolboxMisc.hasAvailableSystemStructureSlot(currentStarSystem)) return false;
         FactionAPI claiming = AshMisc.getClaimingFaction(currentStarSystem.getCenter());
@@ -129,6 +149,10 @@ public class StableStructureConstructionDialog extends BasePopUpDialog {
     @Override
     public void applyConfirmScript() {
         if (!canStartConstruction()) return;
+        if (onSelect != null) {
+            onSelect.accept(detailedPanel.spec.getId());
+            return;
+        }
 
         AoTDStableStructureImpl impl = detailedPanel.getCurrentImpl();
         CustomEntitySpecAPI spec = Global.getSettings().getCustomEntitySpec(detailedPanel.spec.getId());
@@ -147,7 +171,7 @@ public class StableStructureConstructionDialog extends BasePopUpDialog {
         if (table != null && table.currentlyChosen != null) {
             AoTDStableStructureSpec spec = table.currentlyChosen.spec;
             table.currentlyChosen = null;
-            if (spec != null && canShowStructure(spec.getImplClassInstance())) detailedPanel.setSpec(spec);
+            if (spec != null && (onSelect != null || canShowStructure(spec.getImplClassInstance()))) detailedPanel.setSpec(spec);
         }
 
         if (confirmButton != null) {

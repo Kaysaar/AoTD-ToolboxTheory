@@ -26,7 +26,7 @@ public class ChooseOrbitForBuildingMap extends MapMainComponent implements Struc
         orbitComponent.setCustomEntitySpecId(customEntitySpecId);
     }
     @Override
-    protected void afterAddOrbits() {
+    protected void beforeBuild() {
         orbitComponent = new ChooseOrbitConstructionComponent(0f,this,customEntitySpecId);
 
     }

@@ -8,6 +8,7 @@ import data.kaysaar.aotd.tot.ids.AoTDTags;
 import data.kaysaar.aotd.tot.stablestructures.AoTDStableStructureConstruction;
 import data.kaysaar.aotd.tot.stablestructures.AoTDLinkedStructureImpl;
 import com.fs.starfarer.api.Global;
+import com.fs.starfarer.api.campaign.CampaignFleetAPI;
 import com.fs.starfarer.api.campaign.FactionAPI;
 import com.fs.starfarer.api.campaign.PlanetAPI;
 import com.fs.starfarer.api.campaign.SpecialItemData;
@@ -661,8 +662,9 @@ public class AoTDToolboxMisc {
 
         if (showCredits) {
             creditsLabel = Global.getSettings().createLabel(Misc.getDGSCredits(credits), font);
-            float playerCredits = Global.getSector().getPlayerFleet().getCargo().getCredits().get();
-            creditsLabel.setColor(credits <= playerCredits ? affordableColor : insufficientColor);
+            CampaignFleetAPI fleet = Global.getSector() == null ? null : Global.getSector().getPlayerFleet();
+            boolean insufficient = insufficientColor != null && fleet != null && credits > fleet.getCargo().getCredits().get();
+            creditsLabel.setColor(insufficient ? insufficientColor : affordableColor);
             creditsWidth = creditsLabel.computeTextWidth(creditsLabel.getText());
             creditsHeight = creditsLabel.computeTextHeight(creditsLabel.getText());
             creditsLabel.getPosition().setSize(creditsWidth, creditsHeight);

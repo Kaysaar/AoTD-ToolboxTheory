@@ -432,6 +432,8 @@ public class AoTDToolboxTheoryPlugin extends BaseModPlugin implements MarketCont
                     impl.setCurrentlyAssignedToken(customCampaignEntityAPI);
                 }
             }
+        } else {
+            AoTDSystemStructureColonizationListener.restoreClaimedObjectives();
         }
         AoTDCommodityEconSpecManager.loadSpecs();
         createEvents();

@@ -2,6 +2,7 @@ package data.kaysaar.aotd.tot.stablestructures;
 
 import ashlib.data.plugins.misc.AshMisc;
 import com.fs.starfarer.api.Global;
+import data.kaysaar.aotd.tot.stablestructures.impl.AoTDPlanetarySolarArrayImpl;
 import com.fs.starfarer.api.campaign.comm.CommMessageAPI.MessageClickAction;
 import com.fs.starfarer.api.impl.campaign.intel.BaseIntelPlugin;
 import com.fs.starfarer.api.impl.campaign.intel.MessageIntel;
@@ -672,6 +673,13 @@ public class AoTDStableStructureImpl {
         Global.getSector().getCampaignUI().addMessage(intel, MessageClickAction.COLONY_INFO);
     }
 
+    public void initializeBuiltStructure(SectorEntityToken entity, SectorEntityToken focus) {
+        setCurrentlyAssignedToken(entity);
+        if (this instanceof AoTDLinkedStructureImpl linked) linked.setConstructionFocus(focus);
+        if (this instanceof AoTDPlanetarySolarArrayImpl array) array.placeAroundPlanet(entity, 0f);
+        buildingFinished();
+    }
+
     protected void buildingFinished() {
     }
 
@@ -693,11 +701,16 @@ public class AoTDStableStructureImpl {
     }
 
     public String getName() {
-        return getSpecEntity().getDefaultName();
+        String name = getSpecEntity().getDefaultName();
+        return name == null || name.isBlank() ? id : name;
     }
 
     public String getImageName() {
-        return getSpecEntity().getInteractionImage();
+        CustomEntitySpecAPI spec = getSpecEntity();
+        String image = spec.getInteractionImage();
+        if (image == null || image.isBlank()) image = spec.getIconName();
+        if (image == null || image.isBlank()) image = spec.getSpriteName();
+        return image == null || image.isBlank() ? "graphics/icons/entity.png" : image;
     }
 
     public boolean canBeShutDown() {
@@ -1043,6 +1056,16 @@ public class AoTDStableStructureImpl {
 
     }
 
+    public void addDescription(TooltipMakerAPI tooltip) {
+        String descriptionId = currentlyAssignedToken != null && !AoTDStableStructureConstruction.SCAFFOLD.equals(currentlyAssignedToken.getCustomEntityType())
+                ? currentlyAssignedToken.getCustomDescriptionId()
+                : getSpecEntity().getCustomDescriptionId();
+        if (descriptionId != null) {
+            tooltip.addPara(Global.getSettings().getDescription(
+                    descriptionId, Description.Type.CUSTOM).getText1(), 10f);
+        }
+    }
+
     public void createTooltip(TooltipMakerAPI tooltip, AoTDStableStructureTooltipMode mode) {
         StarSystemAPI system = currentlyAssignedToken == null ? null : currentlyAssignedToken.getStarSystem();
         createTooltip(tooltip, mode, system, Global.getSector().getPlayerFaction());
@@ -1054,13 +1077,7 @@ public class AoTDStableStructureImpl {
             tooltip.addTitle(getName());
         }
 
-        String descriptionId = currentlyAssignedToken != null && !AoTDStableStructureConstruction.SCAFFOLD.equals(currentlyAssignedToken.getCustomEntityType())
-                ? currentlyAssignedToken.getCustomDescriptionId()
-                : getSpecEntity().getCustomDescriptionId();
-        if (descriptionId != null) {
-            tooltip.addPara(Global.getSettings().getDescription(
-                    descriptionId, Description.Type.CUSTOM).getText1(), 10f);
-        }
+        addDescription(tooltip);
 
         FactionAPI faction = currentlyAssignedToken != null
                 ? currentlyAssignedToken.getFaction()

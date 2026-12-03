@@ -1,7 +1,5 @@
 package data.kaysaar.aotd.tot.scripts.trade;
 
-import com.fs.starfarer.api.Global;
-
 import java.util.Random;
 
 /** Pure monthly harvest sampling. Quantities use raw commodity units. */
@@ -55,7 +53,7 @@ public final class ScavengerHarvestModel {
 
     public static long monthlySeed(String sectorSeed, int cycle, int month, String commodityId) {
         String key = sectorSeed + "|" + cycle + "|" + month + "|" + commodityId + "|guild-harvest-v1";
-        long hash = Global.getSector().getSeedString().hashCode();
+        long hash = sectorSeed == null ? 0 : sectorSeed.hashCode();
         for (int i = 0; i < key.length(); i++) {
             hash ^= key.charAt(i);
             hash *= 0x100000001b3L;
