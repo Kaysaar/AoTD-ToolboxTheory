@@ -11,6 +11,7 @@ import com.fs.starfarer.api.ui.CustomPanelAPI;
 import com.fs.starfarer.api.ui.PositionAPI;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.util.Misc;
+import data.kaysaar.aotd.tot.ids.AoTDTags;
 import data.kaysaar.aotd.tot.stablestructures.AoTDStableStructureImpl;
 import data.kaysaar.aotd.tot.stablestructures.AoTDStableStructureSpecManager;
 import data.kaysaar.aotd.tot.stablestructures.AoTDStableStructureSpec;
@@ -63,6 +64,7 @@ public class StableStructureUpgradePathUI extends PopUpUI {
     private final float rowGap = 50f;
     private final float padding = 10f;
 
+    List<AoTDStableStructureSpec> choices;
     private float contentWidth;
     private float contentHeight;
     private CustomPanelAPI mainPanel;
@@ -83,10 +85,11 @@ public class StableStructureUpgradePathUI extends PopUpUI {
         this.selectedId = selected.getId();
         this.selectedImpl = selectedImpl;
         this.queueHandler = queueHandler;
-        createLayout();
+        createLayout(Global.getSettings().getScreenWidth() - 80f);
     }
 
-    private void createLayout() {
+    private void createLayout(float availableWidth) {
+        coordinates.clear();
         LinkedHashSet<String> component = new LinkedHashSet<>();
         LinkedList<String> pending = new LinkedList<>();
         pending.add(selectedId);
@@ -104,6 +107,10 @@ public class StableStructureUpgradePathUI extends PopUpUI {
             for (AoTDStableStructureSpec child : AoTDStableStructureSpecManager.getUpgradeChildren(id)) {
                 pending.add(child.getId());
             }
+        }
+
+        if (systemAPI != null && systemAPI.hasTag(AoTDTags.AOTD_HOD_SYSTEM_PREVIEW)) {
+            component.removeIf(id -> Global.getSettings().getCustomEntitySpec(id).getTags().contains(AoTDTags.AOTD_HIDDEN_IN_STAR_SYSTEM_CREATOR));
         }
 
         LinkedHashMap<String, Integer> indegrees = new LinkedHashMap<>();
@@ -159,7 +166,7 @@ public class StableStructureUpgradePathUI extends PopUpUI {
             largestLevel = Math.max(largestLevel, level.size());
         }
 
-        float screenWidth = Math.max(nodeWidth + padding * 2f, Global.getSettings().getScreenWidth() - 80f);
+        float screenWidth = Math.max(nodeWidth + padding * 2f, availableWidth);
         int columnsOnScreen = Math.max(1, (int) ((screenWidth - padding * 2f + columnGap) / (nodeWidth + columnGap)));
         int columns = Math.min(largestLevel, columnsOnScreen);
 
@@ -192,16 +199,28 @@ public class StableStructureUpgradePathUI extends PopUpUI {
     }
 
     public void showLeftOf(ButtonAPI button) {
+        showLeftOf(button, null);
+    }
+
+    public void showLeftOf(ButtonAPI button, CustomPanelAPI parent) {
+        if (parent != null) {
+            if (width > parent.getWidth()) createLayout(parent.getWidth());
+            height = Math.min(height, parent.getHeight());
+        }
         float popupHeight = createUIMockup(Global.getSettings().createCustom(width, height, null));
         CustomPanelAPI panel = Global.getSettings().createCustom(width, popupHeight, this);
 
-        float x = Math.max(0f, button.getPosition().getX() - width);
+        float x = button.getPosition().getX() - width;
         float y = button.getPosition().getY() + button.getPosition().getHeight();
-
+        if (parent != null) {
+            x = Math.max(0f, Math.min(parent.getWidth() - width, x - parent.getPosition().getX()));
+            y = Math.max(popupHeight, Math.min(parent.getHeight(), y - parent.getPosition().getY()));
+            init(parent, panel, x, y, false);
+            return;
+        }
         if (y - popupHeight <= 0f) y = popupHeight;
         if (y > Global.getSettings().getScreenHeight()) y = Global.getSettings().getScreenHeight() - 10f;
-
-        init(panel, x, y, false);
+        init(panel, Math.max(0f, x), y, false);
     }
 
     @Override
@@ -226,8 +245,7 @@ public class StableStructureUpgradePathUI extends PopUpUI {
                     spec, impl, nodeWidth, nodeHeight, imageWidth, imageHeight
             );
             if (node.getQueueButton() != null) {
-                node.getQueueButton().setEnabled(impl.isAvailableToBuild(
-                        systemAPI, Global.getSector().getPlayerFaction()));
+                node.getQueueButton().setEnabled(canQueue(node));
             }
             Vector2f position = entry.getValue();
 
@@ -257,6 +275,11 @@ public class StableStructureUpgradePathUI extends PopUpUI {
         tooltip.setHeightSoFar(contentHeight);
         mainPanel.addUIElement(tooltip).inTL(0f, 0f);
         panelAPI.addComponent(mainPanel).inTL(0f, 0f);
+    }
+
+    private boolean canQueue(StableStructureUpgradeNode node) {
+        if (choices != null) return choices.contains(node.getSpec());
+        return node.getImpl().isAvailableToBuild(systemAPI, Global.getSector().getPlayerFaction());
     }
 
     private AoTDStableStructureImpl getImplementation(AoTDStableStructureSpec spec) {
@@ -318,8 +341,7 @@ public class StableStructureUpgradePathUI extends PopUpUI {
             ButtonAPI button = node.getQueueButton();
             if (button == null) continue;
 
-            boolean available = node.getImpl().isAvailableToBuild(
-                    systemAPI, Global.getSector().getPlayerFaction());
+            boolean available = canQueue(node);
             if (button.isEnabled() != available) button.setEnabled(available);
             if (!available) {
                 button.setChecked(false);

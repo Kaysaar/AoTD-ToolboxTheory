@@ -38,27 +38,8 @@ public class StableStructureInfoBottom implements CustomUIPanelPlugin {
         TooltipMakerAPI tooltip = contentPanel.createUIElement(width, height, false);
         tooltip.setParaInsigniaLarge();
 
-        float credits = Global.getSector().getPlayerFleet().getCargo().getCredits().get();
-        displayedCredits = credits;
-        LabelAPI creditsLabel = tooltip.addPara("Credits: %s", 0f, Misc.getGrayColor(), Color.ORANGE, Misc.getWithDGS(credits));
-        creditsLabel.setHighlightOnMouseover(true);
-        creditsLabel.getPosition().setSize(creditsLabel.computeTextWidth(creditsLabel.getText()), creditsLabel.getPosition().getHeight());
-        tooltip.addTooltipTo(new TooltipMakerAPI.TooltipCreator() {
-            @Override
-            public boolean isTooltipExpandable(Object tooltipParam) {
-                return false;
-            }
-
-            @Override
-            public float getTooltipWidth(Object tooltipParam) {
-                return 200f;
-            }
-
-            @Override
-            public void createTooltip(TooltipMakerAPI tooltip, boolean expanded, Object tooltipParam) {
-                tooltip.addPara("Credits you currently have available for construction.", 5f);
-            }
-        }, creditsLabel, TooltipMakerAPI.TooltipLocation.ABOVE, false);
+        displayedCredits = getCredits();
+        if (displayedCredits >= 0f) addCredits(tooltip, displayedCredits);
 
         int used = AoTDToolboxMisc.getUsedSystemStructureSlots(system);
         int maximum = AoTDToolboxMisc.getSystemStructureCapacityStat(system).getModifiedInt();
@@ -69,7 +50,7 @@ public class StableStructureInfoBottom implements CustomUIPanelPlugin {
                 col, String.valueOf(used), String.valueOf(maximum));
         label.setHighlightOnMouseover(true);
         label.getPosition().setSize(label.computeTextWidth(label.getText()), label.getPosition().getHeight());
-        label.getPosition().inTL(330, 0);
+        label.getPosition().inTL(displayedCredits < 0f ? 0f : 330f, 0);
         tooltip.addTooltipTo(new TooltipMakerAPI.TooltipCreator() {
             @Override
             public boolean isTooltipExpandable(Object tooltipParam) {
@@ -89,6 +70,33 @@ public class StableStructureInfoBottom implements CustomUIPanelPlugin {
 
         contentPanel.addUIElement(tooltip).inTL(0, 0);
         mainPanel.addComponent(contentPanel).inTL(0, 0);
+    }
+
+    private float getCredits() {
+        if (Global.getSector().getPlayerFleet() == null) return -1f;
+        return Global.getSector().getPlayerFleet().getCargo().getCredits().get();
+    }
+
+    private void addCredits(TooltipMakerAPI tooltip, float credits) {
+        LabelAPI creditsLabel = tooltip.addPara("Credits: %s", 0f, Misc.getGrayColor(), Color.ORANGE, Misc.getWithDGS(credits));
+        creditsLabel.setHighlightOnMouseover(true);
+        creditsLabel.getPosition().setSize(creditsLabel.computeTextWidth(creditsLabel.getText()), creditsLabel.getPosition().getHeight());
+        tooltip.addTooltipTo(new TooltipMakerAPI.TooltipCreator() {
+            @Override
+            public boolean isTooltipExpandable(Object tooltipParam) {
+                return false;
+            }
+
+            @Override
+            public float getTooltipWidth(Object tooltipParam) {
+                return 200f;
+            }
+
+            @Override
+            public void createTooltip(TooltipMakerAPI tooltip, boolean expanded, Object tooltipParam) {
+                tooltip.addPara("Credits you currently have available for construction.", 5f);
+            }
+        }, creditsLabel, TooltipMakerAPI.TooltipLocation.ABOVE, false);
     }
 
     public static void addSystemStructureCapacityBreakdown(TooltipMakerAPI tooltip, StarSystemAPI system) {
@@ -164,7 +172,7 @@ public class StableStructureInfoBottom implements CustomUIPanelPlugin {
         if (!refresh.intervalElapsed()) return;
         if (displayedUsed != AoTDToolboxMisc.getUsedSystemStructureSlots(system)
                 || displayedCapacity != AoTDToolboxMisc.getSystemStructureCapacityStat(system).getModifiedInt()
-                || displayedCredits != Global.getSector().getPlayerFleet().getCargo().getCredits().get()) createUI();
+                || displayedCredits != getCredits()) createUI();
     }
     @Override public void processInput(List<InputEventAPI> events) {}
     @Override public void buttonPressed(Object buttonId) {}

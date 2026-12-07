@@ -13,6 +13,7 @@ import com.fs.starfarer.api.impl.campaign.ids.Sounds;
 import com.fs.starfarer.api.ui.ButtonAPI;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.util.Misc;
+import data.kaysaar.aotd.tot.listeners.AoTDSystemStructureColonizationListener;
 import data.kaysaar.aotd.tot.misc.AoTDToolboxMisc;
 import data.kaysaar.aotd.tot.stablestructures.AoTDStableStructureConstruction;
 import data.kaysaar.aotd.tot.stablestructures.AoTDStableStructureImpl;
@@ -109,6 +110,7 @@ public class ClaimStarSystemOwnershipDialog extends BasePopUpDialog {
 
         for (SectorEntityToken token : toTransfer) {
             token.setFaction(owner.getId());
+            AoTDSystemStructureColonizationListener.activateClaimedObjective(token);
         }
 
         // Reapply ownership-dependent effects to the new owner's eligible markets.

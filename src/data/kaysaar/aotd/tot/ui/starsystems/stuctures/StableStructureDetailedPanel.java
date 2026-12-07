@@ -29,6 +29,8 @@ public class StableStructureDetailedPanel implements ExtendedUIPanelPlugin {
     AoTDStableStructureSpec spec;
     StarSystemAPI systemAPI;
     ButtonAPI showUpgradePath;
+    CustomPanelAPI pickerPanel;
+    List<AoTDStableStructureSpec> choices;
     private Consumer<AoTDStableStructureSpec> queueHandler;
     private AoTDStableStructureSpec pendingQueueRequest;
     private AoTDStableStructureImpl currentImpl;
@@ -199,7 +201,8 @@ public class StableStructureDetailedPanel implements ExtendedUIPanelPlugin {
         showUpgradePath.setChecked(false);
 
         StableStructureUpgradePathUI popup = new StableStructureUpgradePathUI(spec, systemAPI, currentImpl, this::requestQueue);
-        popup.showLeftOf(showUpgradePath);
+        popup.choices = choices;
+        popup.showLeftOf(showUpgradePath, pickerPanel);
     }
 
     @Override

@@ -16,7 +16,6 @@ import data.kaysaar.aotd.tot.produciton.AoTDProductionUIData;
 import data.kaysaar.aotd.tot.produciton.specs.AoTDProductionSpec;
 import data.kaysaar.aotd.tot.produciton.specs.AoTDProductionSpecManager;
 import data.kaysaar.aotd.tot.ui.customprod.common.*;
-import data.kaysaar.aotd.vok.misc.AoTDMisc;
 import data.kaysaar.aotd.vok.scripts.specialprojects.BlackSiteProjectManager;
 import data.kaysaar.aotd.vok.scripts.specialprojects.models.ProjectReward;
 import data.kaysaar.aotd.vok.ui.customprod.ProductionMainPanel;
@@ -405,13 +404,17 @@ public class ProductionBrowserSection implements ExtendedUIPanelPlugin {
                 .inTL(0, 55 + sectionsHeight + 5);
     }
 
+    protected float getRowHeight() {
+        return 40f;
+    }
+
     protected ProductionOptionList createProductionOptionList(
             List<AoTDProductionSpec> specs,
             float width,
             float height,
             AoTDProductionSpec.AoTDProductionSpecType prodType
     ) {
-        return new ProductionOptionList(specs, width, height, prodType) {
+        return new ProductionOptionList(specs, width, height, getRowHeight(), prodType) {
             @Override
             public ProductionCustomButton createButtonForType(
                     AoTDProductionSpec.AoTDProductionSpecType type,
@@ -496,7 +499,7 @@ public class ProductionBrowserSection implements ExtendedUIPanelPlugin {
             if (candidate == null) return true;
 
             String normalized = candidate.toLowerCase();
-            int distance = AoTDMisc.levenshteinDistance(searchString, normalized);
+            int distance = AshMisc.levenshteinDistance(searchString, normalized);
 
             return distance > threshold && !normalized.contains(searchString);
         });
@@ -517,8 +520,8 @@ public class ProductionBrowserSection implements ExtendedUIPanelPlugin {
             if (s1Contains && !s2Contains) return -1;
             if (!s1Contains && s2Contains) return 1;
 
-            int distance1 = AoTDMisc.levenshteinDistance(searchString, s1S);
-            int distance2 = AoTDMisc.levenshteinDistance(searchString, s2S);
+            int distance1 = AshMisc.levenshteinDistance(searchString, s1S);
+            int distance2 = AshMisc.levenshteinDistance(searchString, s2S);
 
             int cmp = Integer.compare(distance1, distance2);
             if (cmp != 0) return cmp;

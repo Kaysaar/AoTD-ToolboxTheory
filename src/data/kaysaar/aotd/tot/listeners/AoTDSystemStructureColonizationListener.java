@@ -9,7 +9,6 @@ import com.fs.starfarer.api.campaign.listeners.PlayerColonizationListener;
 import com.fs.starfarer.api.impl.campaign.ids.Entities;
 import com.fs.starfarer.api.impl.campaign.ids.Factions;
 import com.fs.starfarer.api.impl.campaign.ids.MemFlags;
-import com.fs.starfarer.api.impl.campaign.ids.Tags;
 import data.kaysaar.aotd.tot.misc.AoTDToolboxMisc;
 import data.kaysaar.aotd.tot.stablestructures.AoTDStableStructureConstruction;
 import data.kaysaar.aotd.tot.stablestructures.AoTDStableStructureSpecManager;
@@ -54,7 +53,7 @@ public class AoTDSystemStructureColonizationListener implements PlayerColonizati
             if (!AoTDToolboxMisc.isSystemStructure(token) && !registered) continue;
 
             token.setFaction(Factions.PLAYER);
-            activateObjective(token);
+            activateClaimedObjective(token);
             claimed++;
         }
         return claimed;
@@ -62,15 +61,16 @@ public class AoTDSystemStructureColonizationListener implements PlayerColonizati
 
     public static void restoreClaimedObjectives() {
         for (StarSystemAPI system : Global.getSector().getStarSystems()) {
-            for (SectorEntityToken token : system.getEntitiesWithTag(Tags.OBJECTIVE)) {
-                if (token.isExpired() || AoTDToolboxMisc.shouldIgnoreSystemStructure(token)
-                        || token.getFaction() == null || !token.getFaction().isPlayerFaction()) continue;
-                activateObjective(token);
+            for (SectorEntityToken token : system.getCustomEntities()) {
+                activateClaimedObjective(token);
             }
         }
     }
 
-    private static void activateObjective(SectorEntityToken token) {
+    public static void activateClaimedObjective(SectorEntityToken token) {
+        if (token.isExpired() || token.getFaction() == null || !token.getFaction().isPlayerFaction()
+                || AoTDToolboxMisc.shouldIgnoreSystemStructure(token)) return;
+
         String id = token.getCustomEntityType();
         if (Entities.COMM_RELAY.equals(id) || Entities.COMM_RELAY_MAKESHIFT.equals(id)
                 || Entities.SENSOR_ARRAY.equals(id) || Entities.SENSOR_ARRAY_MAKESHIFT.equals(id)

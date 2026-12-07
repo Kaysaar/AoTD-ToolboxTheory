@@ -13,6 +13,7 @@ public class AoTDAdditionalProdData extends MutableStatWithTempMods {
     public LinkedHashMap<String, Boolean> beforeIndustries = new LinkedHashMap<>();
     protected LinkedHashMap<String, Boolean> exactSources = new LinkedHashMap<>();
     public transient LinkedHashMap<String, Float> filledRawAmounts = new LinkedHashMap<>();
+    private transient Map<String, TemporaryStatMod> temporaryMods;
 
     public AoTDAdditionalProdData() {
         super(0f);
@@ -25,6 +26,8 @@ public class AoTDAdditionalProdData extends MutableStatWithTempMods {
     @Override
     protected Object readResolve() {
         super.readResolve();
+        Map<String, TemporaryStatMod> restored = super.getMods();
+        temporaryMods = restored.isEmpty() ? null : restored;
 
         if (beforeIndustries == null) {
             beforeIndustries = new LinkedHashMap<>();
@@ -102,9 +105,38 @@ public class AoTDAdditionalProdData extends MutableStatWithTempMods {
     @Override
     public void advance(float days) {
         super.advance(days);
-        exactSources.keySet().retainAll(getFlatMods().keySet());
-        beforeIndustries.keySet().retainAll(getFlatMods().keySet());
-        if (filledRawAmounts != null) {
+        pruneRemovedSources();
+    }
+
+    @Override
+    public Map<String, TemporaryStatMod> getMods() {
+        temporaryMods = super.getMods();
+        return temporaryMods;
+    }
+
+    @Override
+    protected Object writeReplace() {
+        Object saved = super.writeReplace();
+        if (temporaryMods != null && temporaryMods.isEmpty()) temporaryMods = null;
+        return saved;
+    }
+
+    void advanceIfNeeded(float days, boolean cleanSources) {
+        if (temporaryMods != null && !temporaryMods.isEmpty()) {
+            advance(days);
+        } else if (cleanSources) {
+            pruneRemovedSources();
+        }
+    }
+
+    private void pruneRemovedSources() {
+        if (!exactSources.isEmpty()) {
+            exactSources.keySet().retainAll(getFlatMods().keySet());
+        }
+        if (!beforeIndustries.isEmpty()) {
+            beforeIndustries.keySet().retainAll(getFlatMods().keySet());
+        }
+        if (filledRawAmounts != null && !filledRawAmounts.isEmpty()) {
             filledRawAmounts.keySet().retainAll(getFlatMods().keySet());
         }
     }

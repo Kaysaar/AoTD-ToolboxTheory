@@ -24,6 +24,7 @@ import java.util.Map;
 public class StableStructureWidgetButtons extends InstantPopUpUI {
 
     public static final String AI_CORE = "ai_core";
+    public static final String CLAIM = "claim";
     public static final String UPGRADE = "upgrade";
     private static final String UPGRADE_PREFIX = UPGRADE + ":";
     public static final String DOWNGRADE = "downgrade:";
@@ -86,6 +87,11 @@ public class StableStructureWidgetButtons extends InstantPopUpUI {
         upgradeTargets.clear();
 
         AoTDStableStructureImpl impl = widget.getStructure();
+        if (AoTDStableStructureConstruction.canClaimStructure(widget.token)) {
+            options.put(CLAIM, "Claim Structure");
+            return options;
+        }
+
         if (impl == null || !impl.isCurrentImplementation() || !impl.isPlayerOwned()
                 || AoTDToolboxMisc.isStoryCriticalStructure(impl.getCurrentlyTiedEntity())) return options;
 
@@ -166,6 +172,10 @@ public class StableStructureWidgetButtons extends InstantPopUpUI {
 
             @Override
             public void createTooltip(TooltipMakerAPI tooltip, boolean expanded, Object tooltipParam) {
+                if (CLAIM.equals(optionId)) {
+                    tooltip.addPara("Transfer this structure to your faction.", 0f);
+                    return;
+                }
                 if (data != null) {
                     data.provider.createTooltip(data, tooltip, 400f);
                     return;
@@ -281,6 +291,17 @@ public class StableStructureWidgetButtons extends InstantPopUpUI {
     public void advance(float amount) {
         super.advance(amount);
         if (!reachedMaxHeight) return;
+
+        BetterAreaCheckbox claim = buttons.get(CLAIM);
+        if (claim != null) {
+            if (claim.isChecked()) {
+                if (AoTDStableStructureConstruction.canClaimStructure(widget.token)) {
+                    AshMisc.initPopUpDialog(new ClaimStructureInfoPopUp(widget.token), 600, 170);
+                }
+                forceDismiss();
+            }
+            return;
+        }
 
         // Also protect a popup opened before story_critical was added.
         AoTDStableStructureImpl active = widget.getStructure();

@@ -8,6 +8,8 @@ import com.fs.starfarer.api.campaign.econ.Industry;
 import com.fs.starfarer.api.campaign.econ.MarketAPI;
 import com.fs.starfarer.api.impl.campaign.ids.Conditions;
 import com.fs.starfarer.api.campaign.econ.MarketConditionAPI;
+import com.fs.starfarer.api.impl.campaign.intel.bases.LuddicPathCells;
+import com.fs.starfarer.api.impl.campaign.intel.bases.PirateActivity;
 import com.fs.starfarer.campaign.StarSystem;
 import data.kaysaar.aotd.tot.conditions.AoTDRecipeCondition;
 import data.kaysaar.aotd.tot.plugins.ReflectionUtilis;
@@ -18,11 +20,13 @@ import data.kaysaar.aotd.tot.scripts.economy.AoTDIndustryData;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.Iterator;
 import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 public class AoTDPreviewMarket {
+    public static final String SKIPPED_CONDITIONS = "$aotd_preview_skipped_conditions";
 
     public static MarketAPI getMarket() {
         Global.getSector().getMemoryWithoutUpdate().unset("$aotd_checkout_market");
@@ -30,18 +34,39 @@ public class AoTDPreviewMarket {
     }
 
     public static MarketAPI createMarket(MarketAPI source) {
-        MarketAPI market = Global.getFactory().createMarket("aotd_plan_preview", source.getName(), source.getSize());
-        market.setFactionId(source.getFactionId());
-        market.setPrimaryEntity(source.getPrimaryEntity());
-        market.setPlayerOwned(source.isPlayerOwned());
-        market.setFreePort(source.isFreePort());
-        for (MarketConditionAPI condition : source.getConditions()) {
+        List<MarketConditionAPI> conditions = new ArrayList<>(source.getConditions());
+        int originalCount = conditions.size();
+        MarketAPI market;
+        do {
+            market = Global.getFactory().createMarket("aotd_plan_preview", source.getName(), source.getSize());
+            market.setFactionId(source.getFactionId());
+            market.setPrimaryEntity(source.getPrimaryEntity());
+            market.setPlayerOwned(source.isPlayerOwned());
+            market.setFreePort(source.isFreePort());
+        } while (!copyConditions(source, market, conditions));
+        if (conditions.size() < originalCount) market.getMemoryWithoutUpdate().set(SKIPPED_CONDITIONS, true);
+        return market;
+    }
+
+    private static boolean copyConditions(MarketAPI source, MarketAPI market, List<MarketConditionAPI> conditions) {
+        for (Iterator<MarketConditionAPI> it = conditions.iterator(); it.hasNext(); ) {
+            MarketConditionAPI condition = it.next();
             String id = condition.getId();
             if (AoTDRecipeCondition.ID.equals(id) || source.isConditionSuppressed(id) || market.hasCondition(id)) continue;
-            market.addCondition(id);
-            market.getFirstCondition(id).setSurveyed(condition.isSurveyed());
+            try {
+                Object param = null;
+                if (condition.getPlugin() instanceof LuddicPathCells cells) param = cells.getIntel();
+                else if (condition.getPlugin() instanceof PirateActivity pirates) param = pirates.getIntel();
+                String token = market.addCondition(id, param);
+                MarketConditionAPI copy = market.getSpecificCondition(token);
+                if (copy != null) copy.setSurveyed(condition.isSurveyed());
+            } catch (RuntimeException | LinkageError ex) {
+                Global.getLogger(AoTDPreviewMarket.class).warn("Skipping condition " + id + " in production preview for " + source.getName(), ex);
+                it.remove();
+                return false;
+            }
         }
-        return market;
+        return true;
     }
 
     public static void setLocalAvailability(MarketAPI preview, Industry target) {

@@ -60,7 +60,7 @@ public class BetterAreaCheckbox extends CustomButton {
         LabelAPI label;
 
         if (doesKeyBind) {
-            String keyName = Keyboard.getKeyName(keyBind);
+            String keyName = keyBind == Keyboard.KEY_ESCAPE ? "Esc" : Keyboard.getKeyName(keyBind);
 
             label = tooltip.addPara(
                     buttonText + " [%s]",

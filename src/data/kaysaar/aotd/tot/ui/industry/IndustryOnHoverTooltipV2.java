@@ -7,6 +7,7 @@ import ashlib.data.plugins.ui.models.ExtendedUIPanelPlugin;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.econ.CommodityOnMarketAPI;
 import com.fs.starfarer.api.campaign.econ.Industry;
+import com.fs.starfarer.api.campaign.econ.MarketAPI;
 import com.fs.starfarer.api.input.InputEventAPI;
 import com.fs.starfarer.api.ui.CustomPanelAPI;
 import com.fs.starfarer.api.ui.LabelAPI;
@@ -86,33 +87,32 @@ public class IndustryOnHoverTooltipV2 implements ExtendedUIPanelPlugin {
         }
         TooltipMakerAPI original = mainPanel.createUIElement(width, 100000f, true);
 
+        MarketAPI market = ind.getMarket();
+        boolean hasSpaceport = market.hasSpaceport();
+        boolean hasFreePort = market.isFreePort();
         boolean needToAddIndustry = false;
-        boolean hasFreePort = false;
-
-        if (!isAoTD) {
-            ind.getMarket().reapplyConditions();
-            hasFreePort = ind.getMarket().isFreePort();
-
-            for (Industry industry : ind.getMarket().getIndustries()) {
-                if (!AoTDIndustryData.getInstance(industry.getMarket()).isPending(industry.getId())) {
-                    AoTDRecipeCondition.reapplyIndustry(industry);
-                }
-            }
-
-            needToAddIndustry = !ind.getMarket().hasIndustry(ind.getId());
-
-            if (needToAddIndustry) {
-                for (CommodityOnMarketAPI curr : ind.getMarket().getAllCommodities()) {
-                    curr.getAvailableStat().setBaseValue(10000);
-                }
-
-                ind.apply();
-                ind.getMarket().reapplyConditions();
-                ind.apply();
-            }
-        }
 
         try {
+            if (!isAoTD) {
+                market.reapplyConditions();
+                for (Industry industry : market.getIndustries()) {
+                    if (!AoTDIndustryData.getInstance(industry.getMarket()).isPending(industry.getId())) {
+                        AoTDRecipeCondition.reapplyIndustry(industry);
+                    }
+                }
+
+                needToAddIndustry = !market.hasIndustry(ind.getId());
+                if (needToAddIndustry) {
+                    for (CommodityOnMarketAPI curr : market.getAllCommodities()) {
+                        curr.getAvailableStat().setBaseValue(10000);
+                    }
+
+                    ind.apply();
+                    market.reapplyConditions();
+                    ind.apply();
+                }
+            }
+
             if (isAoTD && ignoreDeficits) {
                 ((AoTDBaseIndustry) ind).createTooltip(mode, original, expanded, true);
             } else {
@@ -211,16 +211,19 @@ public class IndustryOnHoverTooltipV2 implements ExtendedUIPanelPlugin {
             tl = result;
         } finally {
             if (!isAoTD) {
-                if (needToAddIndustry) {
-                    ind.unapply();
+                try {
+                    if (needToAddIndustry) {
+                        ind.unapply();
 
-                    for (CommodityOnMarketAPI curr : ind.getMarket().getAllCommodities()) {
-                        curr.getAvailableStat().setBaseValue(0);
+                        for (CommodityOnMarketAPI curr : market.getAllCommodities()) {
+                            curr.getAvailableStat().setBaseValue(0);
+                        }
                     }
+                } finally {
+                    market.setHasSpaceport(hasSpaceport);
+                    market.setFreePort(hasFreePort);
+                    market.reapplyConditions();
                 }
-
-                ind.getMarket().setFreePort(hasFreePort);
-                ind.getMarket().reapplyConditions();
             }
         }
     }

@@ -169,7 +169,6 @@ public class AoTDEconomy extends Economy {
 
             if (commodity == null) {
                 commodity = new AoTDCommodityOnMarket(market, spec.getId());
-                commodity.getSupplyDemandData();
                 byId.put(spec.getId(), commodity);
             }
         }
@@ -195,8 +194,6 @@ public class AoTDEconomy extends Economy {
             market.getDemandData().getDemand(spec.getDemandClass());
 
             AoTDCommodityOnMarket commodity = new AoTDCommodityOnMarket(market, spec.getId());
-            commodity.getSupplyDemandData();
-
             commodities.add(commodity);
         }
 

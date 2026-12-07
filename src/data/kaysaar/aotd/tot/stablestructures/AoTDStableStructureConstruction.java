@@ -6,6 +6,7 @@ import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.InteractionDialogImageVisual;
 import com.fs.starfarer.api.campaign.*;
 import com.fs.starfarer.api.campaign.econ.MarketAPI;
+import com.fs.starfarer.api.impl.campaign.CampaignObjective;
 import com.fs.starfarer.api.impl.campaign.ids.Submarkets;
 import com.fs.starfarer.api.impl.campaign.ids.Entities;
 import com.fs.starfarer.api.impl.campaign.ids.Factions;
@@ -37,6 +38,43 @@ public class AoTDStableStructureConstruction {
     public static void requestUIRefresh(StarSystemAPI system) {
         if (system == null) return;
         system.getMemoryWithoutUpdate().set(UI_REFRESH_VERSION, getUIRefreshVersion(system) + 1L);
+    }
+
+    public static boolean canClaimStructure(SectorEntityToken token) {
+        if (!AoTDToolboxMisc.isSystemStructure(token) || token.getFaction() == null
+                || token.getFaction().isPlayerFaction()) return false;
+        StarSystemAPI system = token.getStarSystem();
+        if (system == null || system.getCenter() == null || !system.getAllEntities().contains(token)) return false;
+        FactionAPI owner = AshMisc.getClaimingFaction(system.getCenter());
+        return owner != null && owner.isPlayerFaction();
+    }
+
+    public static boolean claimStructure(SectorEntityToken token) {
+        if (!canClaimStructure(token)) return false;
+
+        Object stored = token.getMemoryWithoutUpdate().get(AoTDStableStructureSpecManager.memKeyInEntities);
+        AoTDStableStructureImpl impl = stored instanceof AoTDStableStructureImpl current
+                && current.getCurrentlyTiedEntity() == token && current.isCurrentImplementation() ? current : null;
+        if (impl != null) impl.unapply();
+
+        if (token.getCustomPlugin() instanceof CampaignObjective) {
+            new Objectives(token).control(Factions.PLAYER);
+        } else {
+            token.setFaction(Factions.PLAYER);
+        }
+        if (impl != null) {
+            if (impl.upgradeScaffold != null && !impl.upgradeScaffold.isExpired()) {
+                impl.upgradeScaffold.setFaction(Factions.PLAYER);
+            }
+            if (impl instanceof AoTDLinkedStructureImpl linked && linked.linkedEntities != null) {
+                for (SectorEntityToken part : linked.linkedEntities) {
+                    if (part != null && !part.isExpired()) part.setFaction(Factions.PLAYER);
+                }
+            }
+            if (impl.isFunctional()) impl.apply();
+        }
+        requestUIRefresh(token.getStarSystem());
+        return true;
     }
 
     public static AoTDStableStructureImpl getBaseStructure(AoTDStableStructureImpl selected) {

@@ -40,6 +40,9 @@ public class ProductionPlanShowcase {
             tooltip.addPara("Expected supply and demand once this industry starts operating.", Misc.getHighlightColor(), 6f);
         }
         if (plan.local) {
+            if (plan.industry.getMarket().getMemoryWithoutUpdate().getBoolean(AoTDPreviewMarket.SKIPPED_CONDITIONS)) {
+                tooltip.addPara("Some colony conditions could not be included. Actual production and demand may differ.", Misc.getHighlightColor(), 6f);
+            }
             tooltip.addPara("Output assumes %s. Local shortages can reduce production.", 6f,
                     Misc.getHighlightColor(), "all input demand is met");
         }

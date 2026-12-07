@@ -1,21 +1,21 @@
 package data.kaysaar.aotd.tot.scripts.commoditydata;
 
+import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.econ.CommodityOnMarketAPI;
 import com.fs.starfarer.api.campaign.econ.MarketAPI;
 import com.fs.starfarer.api.combat.MutableStatWithTempMods;
+import com.fs.starfarer.api.util.IntervalUtil;
 
 import java.util.LinkedHashMap;
 
 public class AoTDAvailableStat extends MutableStatWithTempMods {
 
-    private static final float DATA_ADVANCE_INTERVAL_DAYS = 0.05f;
     private static final String ADDITIONAL_MODIFIERS_KEY = "$aotd_additional_commodity_modifiers";
 
     AoTDExcDefData data = new AoTDExcDefData();
     private AoTDSupplyDemandData supplyDemandData;
 
-    private transient float pendingDataDays;
-    private transient float nextDataFlushDays;
+    private transient IntervalUtil dataInterval;
 
     public static class SavedAdditionalModifiers {
         public AoTDAdditionalProdData production;
@@ -111,18 +111,20 @@ public class AoTDAvailableStat extends MutableStatWithTempMods {
     public void advance(float days) {
         super.advance(days);
 
-        if (nextDataFlushDays <= 0f) {
-            nextDataFlushDays = DATA_ADVANCE_INTERVAL_DAYS * (0.25f + 0.75f * (float) Math.random());
+        if (dataInterval == null) {
+            dataInterval = new IntervalUtil(0.1f, 0.2f);
         }
-        pendingDataDays += days;
-        if (pendingDataDays >= nextDataFlushDays) {
-            data.advance(pendingDataDays);
-            pendingDataDays = 0f;
-            nextDataFlushDays = DATA_ADVANCE_INTERVAL_DAYS;
+        dataInterval.advance(days);
+        boolean flush = dataInterval.intervalElapsed();
+        if (flush) {
+            float elapsedDays = dataInterval.getElapsed();
+            if (!data.excess.getMods().isEmpty()) data.excess.advance(elapsedDays);
+            if (!data.deficit.getMods().isEmpty()) data.deficit.advance(elapsedDays);
         }
 
         if (supplyDemandData != null) {
-            supplyDemandData.advance(days);
+            supplyDemandData.additionalDemand.advanceIfNeeded(days, flush);
+            supplyDemandData.additionalProduction.advanceIfNeeded(days, flush);
         }
     }
 }

@@ -225,13 +225,8 @@ public class ChooseOrbitConstructionComponent extends MapOrbitRenderer {
         // A pointing-down orbit faces radially outward (bottom toward the focus).
         // Thus, the preview's SpriteAPI angle is orbitAngle - 90 degrees.
         float faceCenterDeg = (float) Math.toDegrees(angleRadToUse) - 90f;
-        if (isLocked()) {
-            savedRadiusWorld = radiusUI / scale;
-            hologram.render(px, py, scale, faceCenterDeg, alphaMult);
-
-        } else {
-            MapEntityComponent.drawFilledCircle(new Vector2f(px, py), 55 * scale, new Color(118, 255, 144), alphaMult);
-        }
+        if (isLocked()) savedRadiusWorld = radiusUI / scale;
+        hologram.render(px, py, scale, faceCenterDeg, alphaMult);
 
     }
 }

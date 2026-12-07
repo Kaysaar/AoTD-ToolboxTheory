@@ -25,6 +25,8 @@ import data.kaysaar.aotd.tot.ui.starsystems.stuctures.map.ChooseStablePointForBu
 import data.kaysaar.aotd.tot.ui.starsystems.stuctures.map.StructureLocationPicker;
 import data.kaysaar.aotd.tot.ui.starsystems.components.ConstructionResourceProgressComponent;
 
+import org.lwjgl.util.vector.Vector2f;
+
 import java.awt.Color;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -121,6 +123,10 @@ public class AoTDStableStructureImpl {
 
     public boolean hasHologramRipple() {
         return false;
+    }
+
+    public boolean canPlaceAt(StarSystemAPI system, SectorEntityToken focus, Vector2f position) {
+        return true;
     }
 
     public StructureLocationPicker createLocationPicker(float width, float height, StarSystemAPI systemAPI) {
@@ -1137,33 +1143,27 @@ public class AoTDStableStructureImpl {
             if (constructionCancelled) tooltip.addPara("Construction cancelled. This structure is not functional.", bad, 5f);
         }
 
-        int credits = (int) Global.getSector().getPlayerFleet().getCargo().getCredits().get();
-        String creditsStr = Misc.getDGSCredits(credits);
-
         // Base structures show their regular construction costs. Upgrades show the
         // cumulative cost and time for all stages from the base structure.
         boolean isUpgrade = getSpec().getDowngrade() != null;
         boolean cumulativePreview = isUpgrade && mode == AoTDStableStructureTooltipMode.BUILDING_MENU;
-        float displayCost = cumulativePreview ? getUpfrontBuildCostCredits() : getBuildCostCredits();
-        float initialCost = displayCost;
-        int displayDays = cumulativePreview ? getCumulativeBuildDays() : getSpec().getDaysToBuild();
-        String costStr = Misc.getDGSCredits(displayCost);
-        String daysStr = displayDays == 1 ? "day" : "days";
-
-        LabelAPI label = null;
         if (mode == AoTDStableStructureTooltipMode.UPGRADE_MENU
                 || mode == AoTDStableStructureTooltipMode.BUILDING_MENU) {
-            label = tooltip.addPara("%s and %s " + daysStr + (isUpgrade ? " to upgrade. You have %s." : " to build. You have %s."),
-                    10f, highlight, costStr, String.valueOf(displayDays), creditsStr);
-        }
-
-        if (label != null) {
-            label.setHighlight(costStr, String.valueOf(displayDays), creditsStr);
-            label.setHighlightColors(
-                    credits >= initialCost ? highlight : bad,
-                    highlight,
-                    credits >= initialCost ? highlight : bad
-            );
+            float cost = cumulativePreview ? getUpfrontBuildCostCredits() : getBuildCostCredits();
+            int days = cumulativePreview ? getCumulativeBuildDays() : getSpec().getDaysToBuild();
+            String costStr = Misc.getDGSCredits(cost);
+            String daysStr = String.valueOf(days);
+            String text = "%s and %s " + (days == 1 ? "day" : "days") + (isUpgrade ? " to upgrade." : " to build.");
+            CampaignFleetAPI fleet = Global.getSector().getPlayerFleet();
+            if (fleet == null) {
+                tooltip.addPara(text, 10f, highlight, costStr, daysStr);
+            } else {
+                int credits = (int) fleet.getCargo().getCredits().get();
+                String creditsStr = Misc.getDGSCredits(credits);
+                LabelAPI label = tooltip.addPara(text + " You have %s.", 10f, highlight, costStr, daysStr, creditsStr);
+                Color creditColor = credits >= cost ? highlight : bad;
+                label.setHighlightColors(creditColor, highlight, creditColor);
+            }
         }
 
         if (mode != AoTDStableStructureTooltipMode.PANEL) {

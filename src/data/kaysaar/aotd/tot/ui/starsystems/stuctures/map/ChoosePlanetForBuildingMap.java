@@ -17,9 +17,14 @@ import org.lwjgl.util.vector.Vector2f;
 import java.awt.Color;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
+import java.util.function.Predicate;
 
 public class ChoosePlanetForBuildingMap extends MapMainComponent implements StructureLocationPicker {
     AoTDPlanetarySolarArrayImpl structure;
+    private final Predicate<PlanetAPI> eligible;
+    private final Function<PlanetAPI, Vector2f> location;
+    private final boolean chooseStar;
     StarSystemAPI currentStarSystem;
     MapEntityComponent selectedPlanet;
     ArrayList<MapEntityComponent> eligiblePlanets = new ArrayList<>();
@@ -27,8 +32,21 @@ public class ChoosePlanetForBuildingMap extends MapMainComponent implements Stru
     boolean updateSelectionText = true;
 
     public ChoosePlanetForBuildingMap(float width, float height, StarSystemAPI system, AoTDPlanetarySolarArrayImpl structure) {
-        super(width, height, system);
+        this(width, height, system, structure::canBuildOnPlanet, structure::getPlacementLocation);
         this.structure = structure;
+    }
+
+    public ChoosePlanetForBuildingMap(float width, float height, StarSystemAPI system,
+                                      Predicate<PlanetAPI> eligible, Function<PlanetAPI, Vector2f> location) {
+        this(width, height, system, eligible, location, false);
+    }
+
+    public ChoosePlanetForBuildingMap(float width, float height, StarSystemAPI system,
+                                      Predicate<PlanetAPI> eligible, Function<PlanetAPI, Vector2f> location, boolean chooseStar) {
+        super(width, height, system);
+        this.chooseStar = chooseStar;
+        this.eligible = eligible;
+        this.location = location;
         this.currentStarSystem = system;
 
         // The map is a paused construction dialog. Eligibility only needs to be
@@ -45,9 +63,8 @@ public class ChoosePlanetForBuildingMap extends MapMainComponent implements Stru
     }
 
     public boolean isValidPlanet(SectorEntityToken token) {
-        return token instanceof PlanetAPI planet && !planet.isStar() && !planet.isExpired()
-                && planet.getStarSystem() == currentStarSystem && structure != null
-                && structure.canBuildOnPlanet(planet);
+        return token instanceof PlanetAPI planet && planet.isStar() == chooseStar && !planet.isExpired()
+                && planet.getStarSystem() == currentStarSystem && eligible.test(planet);
     }
 
     public boolean selectPlanet(MapEntityComponent point) {
@@ -84,7 +101,7 @@ public class ChoosePlanetForBuildingMap extends MapMainComponent implements Stru
     @Override
     public Vector2f getSelectedLocation() {
         SectorEntityToken selected = getSelectedEntity();
-        return selected instanceof PlanetAPI planet ? structure.getPlacementLocation(planet) : null;
+        return selected instanceof PlanetAPI planet ? location.apply(planet) : null;
     }
 
     @Override
@@ -96,7 +113,15 @@ public class ChoosePlanetForBuildingMap extends MapMainComponent implements Stru
 
     @Override
     public void createSelectionText(TooltipMakerAPI tooltip) {
-        if (eligiblePlanets.isEmpty()) {
+        if (chooseStar) {
+            if (eligiblePlanets.isEmpty()) tooltip.addPara("No eligible stars in this system.", Misc.getNegativeHighlightColor(), 0f);
+            else if (hasSelection()) tooltip.addPara("Selected star: %s. Press %s to clear.", 0f, Color.ORANGE, getSelectedEntity().getName(), "D");
+            else tooltip.addPara("Select a highlighted star to set the orbit.", 0f);
+        } else if (structure == null) {
+            if (eligiblePlanets.isEmpty()) tooltip.addPara("No eligible planets in this system.", Misc.getNegativeHighlightColor(), 0f);
+            else if (hasSelection()) tooltip.addPara("Selected planet: %s. Press %s to clear.", 0f, Color.ORANGE, getSelectedEntity().getName(), "D");
+            else tooltip.addPara("Select the planet that will host this megastructure.", 0f);
+        } else if (eligiblePlanets.isEmpty()) {
             tooltip.addPara("No eligible player-owned planets in this star system.", Misc.getNegativeHighlightColor(), 0f);
         } else if (hasSelection()) {
             tooltip.addPara("Selected planet: %s. Three structures will be built in orbit. Press %s to clear.",

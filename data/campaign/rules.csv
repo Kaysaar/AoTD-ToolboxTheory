@@ -21,6 +21,8 @@ FireAll COB_DisableIndividualOptions",,,
 aotd_cob_dissable_control,COB_DisableIndividualOptions,!$objectiveNonFunctional,SetEnabled COB_takeControl false,,,
 ,,,,,,
 aotd_wormhole_add_opt,AoTDSTablePointAddOptionsOrText,Objectives hasWormholeAnchor,,,40:SL_wormhole:Deploy a wormhole anchor,
+aotd_stable_cancel_build,DialogOptionSelected,"$option == SL_cancelBuild
+$tag:aotd_stable_location",FireAll AoTDSTablePointAddOptionsOrText,,,
 aotd_add_opt_exit,AoTDSTablePointAddOptionsOrText,,"SetShortcut SL_Leave ""ESCAPE""",,100:SL_Leave:Leave,
 aotd_scaffold_open,OpenInteractionDialog,$tag:aotd_scaffold,"ShowDefaultVisual
 SetShortcut aotd_scaffold_leave ""ESCAPE""",This structure is under construction. Construction materials are drawn from your faction's production capacity each month through trade contracts. Monitor progress from the star system structures panel.,aotd_scaffold_leave:Leave,

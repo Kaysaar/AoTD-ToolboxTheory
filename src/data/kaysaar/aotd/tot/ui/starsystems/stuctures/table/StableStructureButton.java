@@ -17,6 +17,7 @@ import java.awt.Color;
 
 public class StableStructureButton extends CustomButton {
 
+    CustomPanelAPI cost;
     public AoTDStableStructureSpec spec;
     public StarSystemAPI systemAPI;
 
@@ -51,7 +52,7 @@ public class StableStructureButton extends CustomButton {
         TooltipMakerAPI days = panelMain.createUIElement(StableStructureTable.widthMap.get("buildingTime"), height, false);
 
         image.addImage(impl.getImageName(), 96, 60, 0f);
-        image.getPrev().getPosition().inTL(7, 1);
+        image.getPrev().getPosition().inTL(7, (height - 60f) / 2f);
 
         LabelAPI nameLabel;
         if (systemAPI == null || impl.isAvailableToBuild(systemAPI, AshMisc.getClaimingFaction(systemAPI.getCenter()))) {
@@ -68,7 +69,7 @@ public class StableStructureButton extends CustomButton {
         nameLabel.getPosition().inTL(0, height / 2f - nameLabel.computeTextHeight(nameLabel.getText()) / 2f);
         daysLabel.getPosition().inTL(5, height / 2f - daysLabel.computeTextHeight(daysLabel.getText()) / 2f);
 
-        CustomPanelAPI cost = AoTDToolboxMisc.createCostSection(
+        if (cost == null) cost = AoTDToolboxMisc.createCostSection(
                 costWidth,
                 height,
                 impl.getUpfrontBuildCostResources(),
@@ -78,7 +79,7 @@ public class StableStructureButton extends CustomButton {
         panelMain.addUIElement(image).inTL(0, 0);
         panelMain.addUIElement(name).inTL(startingXName, 0);
         panelMain.addUIElement(days).inTL(StableStructureTable.getStartingX("buildingTime"), 0);
-        panelMain.addComponent(cost).inTL(StableStructureTable.getStartingX("buildCost"), 0);
+        panelMain.addComponent(cost).inTL(StableStructureTable.getStartingX("buildCost"), (height - cost.getHeight()) / 2f);
 
         tooltip.addCustom(panelMain, 0f).getPosition().inTL(0, 0);
     }

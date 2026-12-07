@@ -17,6 +17,7 @@ import data.kaysaar.aotd.tot.ui.starsystems.stuctures.table.StableStructureTable
 import org.lwjgl.input.Keyboard;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.function.Consumer;
@@ -27,17 +28,28 @@ public class StableStructureConstructionDialog extends BasePopUpDialog {
     StableStructureDetailedPanel detailedPanel;
     StableStructureInfoBottom bottom;
     private List<AoTDStableStructureSpec> choices;
+    private List<AoTDStableStructureSpec> selectable;
     private AoTDStableStructureSpec initialChoice;
     private Consumer<String> onSelect;
 
     public static BasePopUpDialog forSelection(List<String> entityIds, String current, Consumer<String> onSelect) {
-        StableStructureConstructionDialog dialog = new StableStructureConstructionDialog(null);
+        return forSelection(null, entityIds, current, onSelect);
+    }
+
+    public static BasePopUpDialog forSelection(StarSystemAPI system, List<String> entityIds, String current, Consumer<String> onSelect) {
+        return forSelection(system, entityIds, current, -1, onSelect);
+    }
+
+    public static BasePopUpDialog forSelection(StarSystemAPI system, List<String> entityIds, String current, int budget, Consumer<String> onSelect) {
+        StableStructureConstructionDialog dialog = new StableStructureConstructionDialog(system);
         dialog.onSelect = onSelect;
         dialog.choices = new ArrayList<>();
+        dialog.selectable = new ArrayList<>();
         for (String id : entityIds) {
             AoTDStableStructureSpec spec = AoTDStableStructureSpecManager.getSpec(id);
             if (spec == null) continue;
             dialog.choices.add(spec);
+            if (budget < 0 || Math.round(spec.getImplClassInstance().getUpfrontBuildCostCredits()) <= budget) dialog.selectable.add(spec);
             if (id.equals(current)) dialog.initialChoice = spec;
         }
         return dialog;
@@ -84,12 +96,23 @@ public class StableStructureConstructionDialog extends BasePopUpDialog {
     public void createContentForDialog(TooltipMakerAPI tooltip, float width, float height) {
         if (table == null) {
             float tableWidth = Math.min(StableStructureTable.getWidth() + 16, width - 255f);
-            table = new StableStructureTable(tableWidth, height - 30, true, 0, 0, currentStarSystem, choices);
+            List<AoTDStableStructureSpec> rows = choices;
+            if (choices != null && currentStarSystem != null) {
+                rows = choices.stream()
+                        .filter(spec -> !choices.contains(AoTDStableStructureSpecManager.getSpec(spec.getDowngrade())))
+                        .sorted(Comparator.comparingInt(AoTDStableStructureSpec::getOrder))
+                        .toList();
+            }
+            table = new StableStructureTable(tableWidth, height - 30, true, 0, 0, currentStarSystem, rows);
             table.createSections();
             table.createTable();
             detailedPanel = new StableStructureDetailedPanel(initialChoice, currentStarSystem, Math.min(450f, width - tableWidth - 10f), height);
+            if (choices != null && currentStarSystem != null) {
+                detailedPanel.pickerPanel = getPanelToInfluence();
+                detailedPanel.choices = selectable;
+            }
             detailedPanel.setQueueHandler(spec -> {
-                if (spec == null || !canShowStructure(spec.getImplClassInstance())) return;
+                if (spec == null || !(choices == null ? canShowStructure(spec.getImplClassInstance()) : choices.contains(spec))) return;
                 table.currentlyChosen = null;
                 detailedPanel.setSpec(spec);
             });
@@ -99,12 +122,13 @@ public class StableStructureConstructionDialog extends BasePopUpDialog {
 
         tooltip.addCustom(table.mainPanel, 5f).getPosition().inTL(0, 30);
         tooltip.addCustom(detailedPanel.getMainPanel(), 5f).getPosition().inTL(width - detailedPanel.getMainPanel().getPosition().getWidth() - 5, 0);
-        if (onSelect == null) {
+        if (currentStarSystem != null) {
             float bottomWidth = Math.max(100, width - buttonConfirmWidth * 2 - 45);
             if (bottom == null) bottom = new StableStructureInfoBottom(currentStarSystem, bottomWidth, 30);
             else bottom.createUI();
             tooltip.addCustom(bottom.getMainPanel(), 5f).getPosition().inTL(5, height + 33);
-        } else if (choices.isEmpty()) {
+        }
+        if (choices != null && choices.isEmpty()) {
             tooltip.addPara("No eligible system structures.", 0f).getPosition().inTL(10f, 60f);
         }
     }
@@ -129,7 +153,7 @@ public class StableStructureConstructionDialog extends BasePopUpDialog {
     public boolean canStartConstruction() {
         if (detailedPanel == null || detailedPanel.spec == null) return false;
 
-        if (onSelect != null) return true;
+        if (onSelect != null) return selectable.contains(detailedPanel.spec);
         AoTDStableStructureImpl impl = detailedPanel.getCurrentImpl();
         if (impl == null || !AoTDToolboxMisc.hasAvailableSystemStructureSlot(currentStarSystem)) return false;
         FactionAPI claiming = AshMisc.getClaimingFaction(currentStarSystem.getCenter());
