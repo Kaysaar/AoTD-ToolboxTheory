@@ -5,7 +5,6 @@ import ashlib.data.plugins.ui.models.ButtonWithImageComponent;
 import ashlib.data.plugins.ui.models.ExtendedUIPanelPlugin;
 import ashlib.data.plugins.ui.models.ProgressBarComponentV2;
 import ashlib.data.plugins.ui.models.resizable.ImageViewer;
-import ashlib.data.plugins.ui.plugins.UILinesRenderer;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.SectorEntityToken;
 import com.fs.starfarer.api.input.InputEventAPI;
@@ -30,7 +29,6 @@ import static data.kaysaar.aotd.tot.stablestructures.AoTDStableStructureSpecMana
 public class StableStructureWidget implements ExtendedUIPanelPlugin {
     CustomPanelAPI mainPanel,contentPanel;
     SectorEntityToken token;
-    UILinesRenderer renderer;
     IntervalUtil refresh = new IntervalUtil(0.25f, 0.25f);
     AoTDStableStructureImpl displayedStructure;
     String displayedStatus;
@@ -66,7 +64,6 @@ public class StableStructureWidget implements ExtendedUIPanelPlugin {
         this.onSystemStructuresRefresh = onSystemStructuresRefresh;
         this.token = token;
         this.mainPanel = Global.getSettings().createCustom(width,height,this);
-        renderer = new UILinesRenderer(0f);
         createUI();
     }
     @Override
@@ -102,6 +99,7 @@ public class StableStructureWidget implements ExtendedUIPanelPlugin {
             base = token.getFaction().getBaseUIColor();
             bg = token.getFaction().getDarkUIColor();;
         }
+        viewer.setImageFrameAppearance(c);
         if(getStructure()!=null){
             AoTDStableStructureImpl impl = getStructure();
             if(AshMisc.isStringValid(impl.getAICoreId())){
@@ -112,13 +110,10 @@ public class StableStructureWidget implements ExtendedUIPanelPlugin {
             tooltip.addCustom(viewer.getComponentPanel(),2f);
             if(getStructure().isBuilding()||getStructure().isUpgrading()||getStructure().isDisrupted()){
                 ProgressBarComponentV2 barComponentV2 = new ProgressBarComponentV2(contentPanel.getPosition().getWidth()+18f,12,getStructure().getBuildOrUpgradeProgressText(), Fonts.VICTOR_10,base,bg,getStructure().getBuildOrUpgradeProgress());
-                float y = tooltip.getHeightSoFar();
-                tooltip.addCustom(barComponentV2.getMainPanel(),1f).getPosition().inTL(-1,y+1);
+                tooltip.addCustom(barComponentV2.getMainPanel(),1f);
             }
 
 
-            renderer.setBoxColor(c);
-            renderer.setPanel(viewer.getComponentPanel());
             contentPanel.addUIElement(tooltip).inTL(0,0);
             tooltip.addTooltipTo(new TooltipMakerAPI.TooltipCreator() {
                 @Override
@@ -146,12 +141,13 @@ public class StableStructureWidget implements ExtendedUIPanelPlugin {
 
             tooltip.addPara(token.getName(),c,0f);
             tooltip.addCustom(viewer.getComponentPanel(),2f);
-            renderer.setBoxColor(c);
-            renderer.setPanel(viewer.getComponentPanel());
             contentPanel.addUIElement(tooltip).inTL(0,0);
             mainPanel.addComponent(contentPanel).inTL(0,0);
         }
 
+        float widgetHeight = Math.max(height, tooltip.getHeightSoFar());
+        mainPanel.getPosition().setSize(width, widgetHeight);
+        contentPanel.getPosition().setSize(width, widgetHeight);
     }
 
     public void requestSystemStructuresRefresh() {
@@ -176,7 +172,6 @@ public class StableStructureWidget implements ExtendedUIPanelPlugin {
 
     @Override
     public void render(float alphaMult) {
-        renderer.render(alphaMult);
     }
 
     @Override
@@ -186,7 +181,11 @@ public class StableStructureWidget implements ExtendedUIPanelPlugin {
         AoTDStableStructureImpl impl = getStructure();
         if (impl != displayedStructure || impl != null &&
                 (!Objects.equals(displayedStatus, impl.getBuildOrUpgradeProgressText())
-                        || Math.abs(displayedProgress - impl.getBuildOrUpgradeProgress()) > 0.001f)) createUI();
+                        || Math.abs(displayedProgress - impl.getBuildOrUpgradeProgress()) > 0.001f)) {
+            float oldHeight = mainPanel.getPosition().getHeight();
+            createUI();
+            if (oldHeight != mainPanel.getPosition().getHeight() && onSystemStructuresRefresh != null) onSystemStructuresRefresh.run();
+        }
     }
 
     @Override
